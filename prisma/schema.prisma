@@ -1,0 +1,210 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model ScreenplayImport {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // File metadata
+  fileName    String
+  fileSize    Int
+  parseMethod String   // 'fdx-parser', 'fountain-parser', 'text-analysis'
+  
+  // Screenplay metadata
+  title       String?
+  wordCount   Int
+  estimatedPages Int
+  
+  // Raw content
+  originalText String
+  
+  // Statistics
+  totalLines       Int
+  totalScenes      Int
+  totalCharacters  Int
+  totalLocations   Int
+  totalDialogueLines Int
+  totalActionLines   Int
+  
+  // Relationships
+  scenes      Scene[]
+  characters  Character[]
+  locations   Location[]
+  items       ScreenplayItem[]
+  productionElements ProductionElement[]
+  
+  @@map("screenplay_imports")
+}
+
+model Scene {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  number        Int
+  heading       String
+  location      String
+  timeOfDay     String?
+  
+  // Relationships
+  screenplayId  String   @db.ObjectId
+  screenplay    ScreenplayImport @relation(fields: [screenplayId], references: [id], onDelete: Cascade)
+  
+  characters    String[] // Array of character names in this scene
+  items         ScreenplayItem[]
+  
+  @@map("scenes")
+}
+
+model Character {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  lineCount    Int
+  scenes       Int[]    // Array of scene numbers
+  
+  // Character analysis
+  firstAppearance Int?   // Scene number of first appearance
+  lastAppearance  Int?   // Scene number of last appearance
+  totalWords      Int?   // Total words spoken
+  
+  // Relationships
+  screenplayId String   @db.ObjectId
+  screenplay   ScreenplayImport @relation(fields: [screenplayId], references: [id], onDelete: Cascade)
+  
+  dialogueItems ScreenplayItem[]
+  
+  @@map("characters")
+}
+
+model Location {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  type         LocationType
+  sceneCount   Int
+  scenes       Int[]    // Array of scene numbers
+  
+  // Location analysis
+  totalDuration String? // Estimated screen time
+  importance    String? // Primary, Secondary, Minor
+  
+  // Relationships
+  screenplayId String   @db.ObjectId
+  screenplay   ScreenplayImport @relation(fields: [screenplayId], references: [id], onDelete: Cascade)
+  
+  @@map("locations")
+}
+
+model ScreenplayItem {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  type         ItemType
+  text         String
+  lineNumber   Int
+  
+  // Additional metadata
+  wordCount    Int?
+  duration     Float?   // Estimated reading time in seconds
+  
+  // Relationships
+  screenplayId String   @db.ObjectId
+  screenplay   ScreenplayImport @relation(fields: [screenplayId], references: [id], onDelete: Cascade)
+  
+  sceneId      String?  @db.ObjectId
+  scene        Scene?   @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  
+  characterId  String?  @db.ObjectId
+  character    Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
+  
+  @@map("screenplay_items")
+}
+
+// Analytics and calculations model for future use
+model ScreenplayAnalytics {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  createdAt    DateTime @default(now())
+  
+  screenplayId String   @unique @db.ObjectId
+  
+  // Pacing analysis
+  averageSceneLength    Float?
+  dialogueToActionRatio Float?
+  characterDistribution Json?  // Character screen time distribution
+  
+  // Story structure
+  actBreaks      Int[]   // Scene numbers where acts break
+  plotPoints     Json?   // Key plot points and their locations
+  
+  // Character analysis
+  protagonistName        String?
+  characterArcAnalysis   Json?
+  relationshipMatrix     Json?
+  
+  // Technical analysis
+  readingTime           Int?    // In minutes
+  estimatedRuntime      Int?    // In minutes
+  complexityScore       Float?  // Custom scoring algorithm
+  
+  @@map("screenplay_analytics")
+}
+
+enum ItemType {
+  scene_heading
+  action
+  character
+  dialogue
+  parenthetical
+  transition
+  shot
+}
+
+model ProductionElement {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  type         ProductionElementType
+  item         String
+  description  String
+  sceneNumbers Int[]
+  importance   ImportanceLevel
+  category     String?
+  
+  // Relationships
+  screenplayId String   @db.ObjectId
+  screenplay   ScreenplayImport @relation(fields: [screenplayId], references: [id], onDelete: Cascade)
+  
+  @@map("production_elements")
+}
+
+enum LocationType {
+  INT
+  EXT
+  UNKNOWN
+}
+
+enum ProductionElementType {
+  prop
+  costume
+  makeup
+  vehicle
+  special_effect
+  set_decoration
+  weapon
+  food_drink
+  technology
+  animal
+  weather
+  sound_effect
+}
+
+enum ImportanceLevel {
+  essential
+  important
+  background
+}

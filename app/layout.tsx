@@ -1,0 +1,51 @@
+import type { Metadata } from "next"
+import "./globals.css"
+import { AppSidebar } from "@/components/app-sidebar"
+import { SiteHeader } from "@/components/site-header"
+import {
+  SidebarInset,
+  SidebarProvider,
+} from "@/components/ui/sidebar"
+import { Toaster } from '@/components/ui/sonner'
+
+// Force dynamic rendering for this layout
+export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: "Integra MVP",
+  description: "",
+}
+
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="en">
+      <body>
+        <SidebarProvider
+          style={
+            {
+              "--sidebar-width": "calc(var(--spacing) * 56)",
+              "--header-height": "calc(var(--spacing) * 12)",
+            } as React.CSSProperties
+          }
+        >
+          <AppSidebar variant="inset" />
+          <SidebarInset>
+            <SiteHeader />
+            <div className="flex flex-1 flex-col">
+              <div className="@container/main flex flex-1 flex-col gap-2">
+                <div className="flex flex-col gap-4 py-4 px-6 md:gap-6 md:py-6">
+                  {children}
+                </div>
+              </div>
+            </div>
+          </SidebarInset>
+          <Toaster />
+        </SidebarProvider>
+      </body>
+    </html>
+  )
+} 
